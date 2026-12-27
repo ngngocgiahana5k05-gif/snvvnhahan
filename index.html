@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Happy 16th Birthday - Nguyễn Gia Hân</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts sang trọng -->
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Montserrat:wght@300;400;500;600&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --rose-gold: #e8b4b8;
+            --gold: #d4af37;
+            --dark-velvet: #1a1016;
+        }
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: radial-gradient(circle at top, #72192e 0%, #4d0d1d 45%, #2c050e 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            overflow-y: auto;
+            touch-action: manipulation;
+            transition: background 1.2s ease;
+        }
+        /* Nền tối khi vào màn thắp nến */
+        body.room-dark {
+            background: #0d0306;
+        }
+        .font-serif-lux {
+            font-family: 'Cormorant Garamond', serif;
+        }
+        .font-hand {
+            font-family: 'Dancing Script', cursive;
+        }
+
+        /* Hiệu ứng kính mờ sang trọng */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 25px 50px -12px rgba(140, 70, 88, 0.25);
+        }
+
+        /* Nút bấm vàng hồng sang trọng */
+        .btn-lux {
+            background: linear-gradient(135deg, #d88b9a 0%, #c46a7d 100%);
+            box-shadow: 0 10px 25px -5px rgba(196, 106, 125, 0.5);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .btn-lux:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px -5px rgba(196, 106, 125, 0.65);
+        }
+        .btn-lux:active {
+            transform: scale(0.96);
+        }
+
+        /* Rung khi sai mật khẩu */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            50% { transform: translateX(8px); }
+            75% { transform: translateX(-8px); }
+        }
+        .animate-shake { animation: shake 0.4s ease-in-out; }
+
+        /* Ngọn lửa nến lung linh */
+        @keyframes flicker {
+            0% { transform: scale(1) rotate(-2deg); opacity: 0.9; }
+            50% { transform: scale(1.08, 1.12) rotate(2deg); opacity: 1; }
+            100% { transform: scale(0.96, 1.04) rotate(-1deg); opacity: 0.95; }
+        }
+        .flame-animate {
+            animation: flicker 0.15s infinite alternate ease-in-out;
+            transform-origin: center bottom;
+        }
+
+        /* Chuyển cảnh mượt */
+        .fade-in {
+            animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Lớp phủ bóng tối có đục lỗ ánh sáng theo cây nến */
+        #dark-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 30;
+            background: radial-gradient(circle 130px at var(--light-x, 50%) var(--light-y, 80%), transparent 0%, rgba(10, 6, 9, 0.88) 70%, rgba(5, 3, 4, 0.96) 100%);
+            transition: opacity 1.4s ease;
+        }
+        #dark-overlay.lights-on {
+            opacity: 0;
+        }
+
+        /* Cây nến kéo thả siêu mượt */
+        #draggable-candle {
+            position: fixed;
+            z-index: 50;
+            cursor: grab;
+            touch-action: none;
+            will-change: transform;
+            filter: drop-shadow(0 0 18px rgba(255, 165, 0, 0.8));
+        }
+        #draggable-candle:active {
+            cursor: grabbing;
+        }
+
+        /* ==================== CSS PHONG BÌ THƯ 3D ==================== */
+        .envelope-wrapper {
+            position: relative;
+            width: 280px;
+            height: 190px;
+            margin: 0 auto;
+            cursor: pointer;
+            perspective: 1000px;
+            transition: transform 0.4s ease;
+        }
+        .envelope-wrapper:hover {
+            transform: scale(1.04);
+        }
+        .envelope-back {
+            position: absolute;
+            inset: 0;
+            background: #e6c6cc;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.18);
+        }
+        .envelope-flap {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 105px;
+            background: #eed3d8;
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+            transform-origin: top center;
+            transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1), z-index 0.3s;
+            z-index: 4;
+            border-radius: 12px 12px 0 0;
+        }
+        .envelope-front {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, #f3dee2 0%, #e8cbd0 100%);
+            clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%);
+            border-radius: 12px;
+            z-index: 3;
+        }
+        .wax-seal {
+            position: absolute;
+            top: 90px;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 44px;
+            height: 44px;
+            background: radial-gradient(circle at 30% 30%, #d45d79, #9b2c46);
+            border-radius: 50%;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 18px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+        .letter-paper {
+            position: absolute;
+            left: 14px;
+            right: 14px;
+            bottom: 10px;
+            height: 165px;
+            background: #fffdfb;
+            border: 1px solid #f0e4d8;
+            border-radius: 10px;
+            padding: 16px;
+            z-index: 2;
+            transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.8s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        /* Trạng thái khi mở phong thư */
+        .envelope-wrapper.open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+        .envelope-wrapper.open .wax-seal {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0);
+            pointer-events: none;
+        }
+        .envelope-wrapper.open .letter-paper {
+            transform: translateY(-105px);
+            height: 235px;
+            z-index: 6;
+            overflow-y: auto;
+            box-shadow: 0 15px 35px rgba(140, 70, 88, 0.25);
+        }
+        .pig-target {
+            cursor: crosshair;
+            user-select: none;
+            -webkit-user-select: none;
+            transition: left 0.5s cubic-bezier(0.22, 1, 0.36, 1), top 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.1s;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 relative">
+
+    <!-- Lớp phủ bóng tối (Chỉ hiện ở Bước 3 trước khi thắp nến) -->
+    <div id="dark-overlay" class="hidden"></div>
+
+    <!-- Hạt lấp lánh nền -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden opacity-50 text-amber-200">
+        <div class="absolute top-10 left-10 text-xl animate-pulse">✦</div>
+        <div class="absolute top-1/4 right-12 text-lg animate-bounce" style="animation-duration: 3s;">✧</div>
+        <div class="absolute bottom-20 left-1/4 text-2xl animate-pulse">✦</div>
+        <div class="absolute bottom-12 right-16 text-xl animate-pulse">✧</div>
+    </div>
+
+    <!-- ==================== BƯỚC 1: KHÓA BẢO MẬT ==================== -->
+    <div id="step-1" class="w-full max-w-md glass-card rounded-[2rem] p-8 text-center fade-in relative z-10">
+        <div class="w-16 h-16 mx-auto mb-5 rounded-full bg-gradient-to-br from-rose-100 to-pink-200 flex items-center justify-center shadow-inner border border-white">
+            <span class="text-2xl">🔐</span>
+        </div>
+        <p class="text-xs uppercase tracking-[0.25em] text-rose-400 font-semibold mb-1">Private Invitation</p>
+        <h1 class="font-serif-lux text-3xl sm:text-4xl font-bold text-gray-800 mb-2">Nguyễn Gia Hân</h1>
+        <p class="text-gray-500 text-sm mb-6">Nhập mật mã để mở khóa món quà tuổi 16</p>
+        
+        <div class="bg-white/60 border border-rose-200/70 rounded-2xl p-3 mb-6 text-xs text-rose-600 font-medium">
+            ✦ Gợi ý mở khóa: <span class="font-bold">ngày đặc biệt của bạn</span>
+        </div>
+
+        <div id="pin-container" class="mb-6">
+            <input type="password" id="pin-input" maxlength="4" inputmode="numeric" placeholder="• • • •"
+                class="w-48 text-center text-3xl tracking-[0.45em] font-semibold text-rose-700 bg-white/80 border border-rose-200 rounded-2xl py-3.5 focus:outline-none focus:border-rose-400 focus:ring-4 focus:ring-rose-100 transition-all shadow-inner">
+        </div>
+
+        <button id="unlock-btn" class="w-full btn-lux text-white font-medium py-3.5 rounded-2xl text-base tracking-wide">
+            Mở Khóa Bí Mật
+        </button>
+
+        <p id="error-msg" class="text-rose-500 text-xs font-medium mt-3 h-4 opacity-0 transition-opacity">
+            Mật mã chưa đúng rồi nè, thử nghĩ kỹ nhé!
+        </p>
+    </div>
+
+    <!-- ==================== BƯỚC 2: MINI-GAME BẮN CON HEO ==================== -->
+    <div id="step-2" class="hidden w-full max-w-md glass-card rounded-[2rem] p-7 text-center fade-in relative z-10">
+        <p class="text-xs uppercase tracking-[0.2em] text-rose-400 font-semibold mb-1">Mini Challenge</p>
+        <h2 class="font-serif-lux text-3xl font-bold text-gray-800 mb-2">Bắn Trúng Bé Heo</h2>
+        <p class="text-gray-500 text-xs mb-4">Chạm trúng chú heo hồng <span class="font-semibold text-rose-500">3 lần</span> để thắp nến sinh nhật</p>
+        
+        <div class="inline-flex items-center gap-2 bg-white/80 border border-rose-200 text-rose-700 text-sm font-semibold px-5 py-1.5 rounded-full mb-4 shadow-sm">
+            <span>🎯 Mục tiêu:</span>
+            <span id="pig-score" class="text-lg text-rose-500">0</span>
+            <span class="text-gray-400">/ 3</span>
+        </div>
+
+        <div id="game-area" class="relative w-full h-64 bg-gradient-to-b from-rose-50/90 to-pink-100/70 rounded-2xl border border-rose-200 overflow-hidden shadow-inner">
+            <div id="pig" class="pig-target absolute flex items-center justify-center w-16 h-16" style="top: 80px; left: 100px;">
+                <!-- Bé heo SVG dễ thương -->
+                <svg viewBox="0 0 64 64" class="w-16 h-16 drop-shadow-md">
+                    <!-- Tai -->
+                    <ellipse cx="16" cy="18" rx="9" ry="11" transform="rotate(-25 16 18)" fill="#f48fb1"/>
+                    <ellipse cx="16" cy="18" rx="5" ry="7" transform="rotate(-25 16 18)" fill="#fce4ec"/>
+                    <ellipse cx="48" cy="18" rx="9" ry="11" transform="rotate(25 48 18)" fill="#f48fb1"/>
+                    <ellipse cx="48" cy="18" rx="5" ry="7" transform="rotate(25 48 18)" fill="#fce4ec"/>
+                    <!-- Mặt -->
+                    <circle cx="32" cy="35" r="22" fill="#f8bbd0"/>
+                    <!-- Má hồng -->
+                    <ellipse cx="18" cy="38" rx="4.5" ry="2.8" fill="#f06292" opacity="0.55"/>
+                    <ellipse cx="46" cy="38" rx="4.5" ry="2.8" fill="#f06292" opacity="0.55"/>
+                    <!-- Mắt long lanh -->
+                    <circle cx="23" cy="30" r="3.2" fill="#3d2329"/>
+                    <circle cx="24" cy="29" r="1.1" fill="#fff"/>
+                    <circle cx="41" cy="30" r="3.2" fill="#3d2329"/>
+                    <circle cx="42" cy="29" r="1.1" fill="#fff"/>
+                    <!-- Mũi heo -->
+                    <ellipse cx="32" cy="40" rx="9" ry="6.5" fill="#f48fb1"/>
+                    <ellipse cx="28.8" cy="40" rx="1.8" ry="2.6" fill="#ad4566"/>
+                    <ellipse cx="35.2" cy="40" rx="1.8" ry="2.6" fill="#ad4566"/>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== BƯỚC 2.5: MINI-GAME KHỦNG LONG NHẢY BÁNH ==================== -->
+    <div id="step-dino" class="hidden w-full max-w-md glass-card rounded-[2rem] p-7 text-center fade-in relative z-10">
+        <p class="text-xs uppercase tracking-[0.2em] text-rose-400 font-semibold mb-1">Level 2</p>
+        <h2 class="font-serif-lux text-3xl font-bold text-gray-800 mb-2">Khủng Long Vượt Bánh</h2>
+        <p class="text-gray-500 text-xs mb-4">Chạm màn hình (hoặc bấm <span class="font-semibold text-rose-500">Space</span>) để nhảy qua 🎂. Mỗi cái <span class="font-semibold text-rose-500">+200đ</span>, đạt <span class="font-semibold text-rose-500">2812</span> là qua màn!</p>
+        
+        <div class="inline-flex items-center gap-2 bg-white/80 border border-rose-200 text-rose-700 text-sm font-semibold px-5 py-1.5 rounded-full mb-4 shadow-sm">
+            <span>🦖 Điểm:</span>
+            <span id="dino-score" class="text-lg text-rose-500">0</span>
+            <span class="text-gray-400">/ 2812</span>
+        </div>
+
+        <div id="dino-area" class="relative w-full h-56 bg-gradient-to-b from-rose-50/90 to-amber-50/80 rounded-2xl border border-rose-200 overflow-hidden shadow-inner cursor-pointer select-none">
+            <!-- Đường chạy -->
+            <div class="absolute bottom-8 left-0 right-0 h-[2px] bg-rose-300"></div>
+            <!-- Khủng long SVG chibi siêu dễ thương -->
+            <div id="dino-player" class="absolute left-8 leading-none" style="bottom: 32px;">
+                <svg width="54" height="54" viewBox="0 0 64 64" class="drop-shadow-md">
+                    <!-- Nón sinh nhật mini trên đầu -->
+                    <polygon points="34,2 27,15 41,15" fill="#f48fb1"/>
+                    <circle cx="34" cy="2.5" r="2.2" fill="#ffe082"/>
+                    <path d="M29.5 10 Q34 12.5 38.5 10" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+                    <!-- Đuôi tròn dễ thương -->
+                    <path d="M20 46 Q9 46 6 38 Q13 40 21 39 Z" fill="#6cc4a9"/>
+                    <!-- Gai lưng pastel -->
+                    <circle cx="21" cy="25" r="3.8" fill="#ffd1dc"/>
+                    <circle cx="19" cy="33" r="3.5" fill="#ffe5ec"/>
+                    <circle cx="18" cy="40" r="3.2" fill="#ffd1dc"/>
+                    <!-- Thân & đầu chibi tròn to -->
+                    <ellipse cx="30" cy="44" rx="13" ry="12" fill="#8de0c6"/>
+                    <ellipse cx="36" cy="27" rx="16" ry="14" fill="#8de0c6"/>
+                    <!-- Bụng kem mềm -->
+                    <ellipse cx="33" cy="45" rx="8.5" ry="9" fill="#e9fbf5"/>
+                    <!-- Chân ngắn mũm mĩm -->
+                    <rect x="23" y="51" width="6.5" height="7.5" rx="3.2" fill="#6cc4a9"/>
+                    <rect x="33" y="51" width="6.5" height="7.5" rx="3.2" fill="#6cc4a9"/>
+                    <!-- Tay nhỏ xíu -->
+                    <ellipse cx="43" cy="42" rx="4.2" ry="2.6" transform="rotate(20 43 42)" fill="#6cc4a9"/>
+                    <!-- Mắt to long lanh -->
+                    <circle cx="42" cy="25" r="4.2" fill="#2d2024"/>
+                    <circle cx="43.5" cy="23.4" r="1.5" fill="#fff"/>
+                    <circle cx="40.8" cy="26.5" r="0.8" fill="#fff"/>
+                    <!-- Má hồng phúng phính -->
+                    <ellipse cx="36.5" cy="31" rx="3.6" ry="2.2" fill="#ff8fab" opacity="0.7"/>
+                    <ellipse cx="48.5" cy="29.5" rx="2.6" ry="1.7" fill="#ff8fab" opacity="0.7"/>
+                    <!-- Miệng cười xinh -->
+                    <path d="M44 31.5 Q47 34.5 50 31.2" stroke="#2d2024" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <!-- Container chứa bánh sinh nhật -->
+            <div id="dino-obstacles"></div>
+            <!-- Thông báo khi vấp bánh -->
+            <div id="dino-overlay" class="hidden absolute inset-0 bg-white/80 backdrop-blur-sm flex flex-col items-center justify-center p-4 z-20">
+                <p id="dino-msg" class="text-rose-700 font-semibold mb-3">Ối, vấp bánh mất rồi! Thử lại nhé</p>
+                <button id="dino-restart-btn" class="btn-lux text-white text-sm font-medium px-6 py-2 rounded-xl">
+                    Chơi lại
+                </button>
+            </div>
+        </div>
+        <p class="text-[11px] text-rose-400/90 mt-3">Mẹo: Chạm vào khung trên bất cứ lúc nào để nhảy ✦</p>
+    </div>
+
+    <!-- ==================== BƯỚC 3: THẮP NẾN TRONG BÓNG TỐI & MỞ THƯ ==================== -->
+    <div id="step-3" class="hidden w-full max-w-md text-center relative z-20 px-2">
+        <!-- Tiêu đề -->
+        <div id="step-3-header" class="transition-colors duration-1000 mb-3">
+            <p class="text-xs uppercase tracking-[0.3em] text-amber-300 font-medium mb-1">Sweet Sixteen</p>
+            <h2 class="font-hand text-5xl text-white drop-shadow-[0_2px_10px_rgba(255,215,0,0.4)]">Nguyễn Gia Hân</h2>
+            <p id="candle-hint" class="text-rose-200/90 text-xs mt-2 tracking-wide">
+                Kéo cây nến đang cháy chạm vào tim nến trên bánh kem để thắp sáng căn phòng ✨
+            </p>
+        </div>
+
+        <!-- SVG Bánh kem sang trọng -->
+        <div id="cake-container" class="relative flex items-center justify-center my-2 transition-transform duration-700">
+            <svg width="240" height="200" viewBox="0 0 240 200" class="drop-shadow-2xl">
+                <defs>
+                    <linearGradient id="cakeBottom" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#f2c6ce"/>
+                        <stop offset="50%" stop-color="#fbe4e8"/>
+                        <stop offset="100%" stop-color="#e5b0ba"/>
+                    </linearGradient>
+                    <linearGradient id="cakeTop" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#e8b4bc"/>
+                        <stop offset="50%" stop-color="#fff0f3"/>
+                        <stop offset="100%" stop-color="#d89da6"/>
+                    </linearGradient>
+                    <linearGradient id="goldPlate" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stop-color="#b8860b"/>
+                        <stop offset="50%" stop-color="#f7e7ce"/>
+                        <stop offset="100%" stop-color="#b8860b"/>
+                    </linearGradient>
+                </defs>
+                <!-- Đĩa vàng sang trọng -->
+                <ellipse cx="120" cy="182" rx="102" ry="12" fill="url(#goldPlate)"/>
+                <!-- Tầng bánh dưới -->
+                <rect x="35" y="110" width="170" height="68" rx="12" fill="url(#cakeBottom)"/>
+                <!-- Dải ruy băng vàng tầng dưới -->
+                <rect x="35" y="155" width="170" height="6" fill="#d4af37" opacity="0.7"/>
+                <!-- Kem phủ tầng dưới -->
+                <path d="M35 122 Q55 138 75 122 Q95 138 115 122 Q135 138 155 122 Q175 138 205 122 L205 110 Q205 100 192 100 L48 100 Q35 100 35 110 Z" fill="#ffffff"/>
+                <!-- Tầng bánh trên -->
+                <rect x="65" y="60" width="110" height="46" rx="10" fill="url(#cakeTop)"/>
+                <!-- Ngọc trai trang trí -->
+                <circle cx="80" cy="105" r="3.5" fill="#fff"/>
+                <circle cx="95" cy="106" r="3.5" fill="#fff"/>
+                <circle cx="110" cy="106" r="3.5" fill="#fff"/>
+                <circle cx="125" cy="106" r="3.5" fill="#fff"/>
+                <circle cx="140" cy="106" r="3.5" fill="#fff"/>
+                <circle cx="155" cy="105" r="3.5" fill="#fff"/>
+
+                <!-- Cây nến vàng ánh kim trên bánh -->
+                <rect x="114" y="24" width="12" height="38" rx="3" fill="#f7e7ce" stroke="#d4af37" stroke-width="1"/>
+                <line x1="114" y1="34" x2="126" y2="30" stroke="#d4af37" stroke-width="1.5"/>
+                <line x1="114" y1="45" x2="126" y2="41" stroke="#d4af37" stroke-width="1.5"/>
+                <!-- Tim nến -->
+                <line x1="120" y1="24" x2="120" y2="15" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>
+
+                <!-- Vùng bắt chạm thắp nến -->
+                <circle id="wick-target" cx="120" cy="14" r="30" fill="transparent"/>
+
+                <!-- Ngọn lửa trên bánh (Ẩn ban đầu) -->
+                <g id="cake-flame" class="hidden flame-animate">
+                    <circle cx="120" cy="4" r="18" fill="#ffb703" opacity="0.35"/>
+                    <path d="M120 -12 C110 2, 112 14, 120 15 C128 14, 130 2, 120 -12 Z" fill="#fb8500"/>
+                    <path d="M120 -4 C115 4, 116 12, 120 13 C124 12, 125 4, 120 -4 Z" fill="#fff3b0"/>
+                </g>
+            </svg>
+        </div>
+
+        <!-- Khu vực Phong Bì Thư (Từ từ hiện ra sau khi thắp nến) -->
+        <div id="envelope-section" class="hidden opacity-0 transition-opacity duration-1000 mt-10">
+            <p class="text-amber-200 text-xs font-semibold uppercase tracking-[0.2em] mb-12 animate-pulse drop-shadow">
+                💌 Chạm vào lá thư để mở ra nhé
+            </p>
+            <div id="envelope" class="envelope-wrapper">
+                <div class="envelope-back"></div>
+                <div class="letter-paper text-center flex flex-col justify-between">
+                    <div>
+                        <p class="font-hand text-2xl text-rose-500 mb-2">Gửi Hân,</p>
+                        <p class="text-gray-700 text-xs sm:text-[13px] leading-relaxed font-medium italic">
+                            "Hi, hôm nay sinh nhật m t cũng k nói nhiều, chúc m bình an, học giỏi, thi cúi kì thật tốt, chúc m k bao giờ buồn nhé ❤️❤️ tuổi mới phải tht rực rỡ đó, em bé của tui"
+                        </p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-rose-100">
+                        <p class="font-hand text-lg text-rose-500 text-right pr-2 mb-1">NNg Gia Han</p>
+                        <p class="text-[10px] uppercase tracking-widest text-rose-400 font-semibold">
+                            Happy 16th Birthday ✨
+                        </p>
+                    </div>
+                </div>
+                <div class="envelope-front"></div>
+                <div class="envelope-flap"></div>
+                <div class="wax-seal">❤</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cây nến đang cháy bên ngoài (để ngoài cùng DOM để kéo mượt toàn màn hình) -->
+    <div id="draggable-candle" class="hidden flex flex-col items-center">
+        <div class="flame-animate -mb-1">
+            <svg width="26" height="32" viewBox="0 0 26 32">
+                <circle cx="13" cy="18" r="11" fill="#ffb703" opacity="0.4"/>
+                <path d="M13 2 C4 16, 6 26, 13 28 C20 26, 22 16, 13 2 Z" fill="#fb8500"/>
+                <path d="M13 9 C8 18, 9 25, 13 26 C17 25, 18 18, 13 9 Z" fill="#fff3b0"/>
+            </svg>
+        </div>
+        <div class="w-4 h-14 bg-gradient-to-b from-amber-100 via-amber-200 to-amber-400 rounded-sm border border-amber-500 shadow-lg"></div>
+    </div>
+
+    <script>
+        // ==================== BƯỚC 1: KHÓA BẢO MẬT ====================
+        const pinInput = document.getElementById('pin-input');
+        const unlockBtn = document.getElementById('unlock-btn');
+        const errorMsg = document.getElementById('error-msg');
+        const pinContainer = document.getElementById('pin-container');
+        const step1 = document.getElementById('step-1');
+        const step2 = document.getElementById('step-2');
+        const step3 = document.getElementById('step-3');
+
+        function checkPassword() {
+            if (pinInput.value.trim() === '2812') {
+                step1.classList.add('hidden');
+                step2.classList.remove('hidden');
+                startPigGame();
+            } else {
+                pinContainer.classList.remove('animate-shake');
+                void pinContainer.offsetWidth;
+                pinContainer.classList.add('animate-shake');
+                errorMsg.classList.remove('opacity-0');
+                pinInput.value = '';
+                pinInput.focus();
+            }
+        }
+        unlockBtn.addEventListener('click', checkPassword);
+        pinInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') checkPassword(); });
+
+        // ==================== BƯỚC 2: BẮN CON HEO ====================
+        const gameArea = document.getElementById('game-area');
+        const pig = document.getElementById('pig');
+        const pigScoreEl = document.getElementById('pig-score');
+        let pigScore = 0;
+        let pigTimer = null;
+
+        function movePig() {
+            const maxX = Math.max(20, gameArea.clientWidth - 70);
+            const maxY = Math.max(20, gameArea.clientHeight - 70);
+            pig.style.left = Math.floor(Math.random() * maxX) + 'px';
+            pig.style.top = Math.floor(Math.random() * maxY) + 'px';
+        }
+
+        function startPigGame() {
+            pigScore = 0;
+            pigScoreEl.textContent = pigScore;
+            movePig();
+            pigTimer = setInterval(movePig, 850);
+        }
+
+        pig.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            pigScore++;
+            pigScoreEl.textContent = pigScore;
+            
+            const boom = document.createElement('div');
+            boom.textContent = '✨';
+            boom.className = 'absolute text-3xl pointer-events-none';
+            boom.style.left = pig.style.left;
+            boom.style.top = pig.style.top;
+            gameArea.appendChild(boom);
+            setTimeout(() => boom.remove(), 300);
+
+            if (pigScore >= 3) {
+                clearInterval(pigTimer);
+                setTimeout(() => enterDinoScene(), 400);
+            } else {
+                movePig();
+            }
+        });
+
+        // ==================== BƯỚC 2.5: MINI-GAME KHỦNG LONG ====================
+        const stepDino = document.getElementById('step-dino');
+        const dinoArea = document.getElementById('dino-area');
+        const dinoPlayer = document.getElementById('dino-player');
+        const dinoObstaclesEl = document.getElementById('dino-obstacles');
+        const dinoScoreEl = document.getElementById('dino-score');
+        const dinoOverlay = document.getElementById('dino-overlay');
+        const dinoMsg = document.getElementById('dino-msg');
+        const dinoRestartBtn = document.getElementById('dino-restart-btn');
+
+        let dinoRunning = false;
+        let dinoY = 0; // độ cao nhảy
+        let dinoVy = 0;
+        let dinoScore = 0;
+        let dinoObstacles = [];
+        let dinoSpawnTimer = 0;
+        let dinoRaf = null;
+        const GRAVITY = 0.65;
+        const JUMP_FORCE = 11.8;
+        const TARGET_SCORE = 2812;
+
+        function enterDinoScene() {
+            step2.classList.add('hidden');
+            stepDino.classList.remove('hidden');
+            startDinoGame();
+        }
+
+        function startDinoGame() {
+            dinoScore = 0;
+            dinoY = 0;
+            dinoVy = 0;
+            dinoSpawnTimer = 35;
+            dinoObstacles = [];
+            dinoObstaclesEl.innerHTML = '';
+            dinoScoreEl.textContent = '0';
+            dinoOverlay.classList.add('hidden');
+            dinoRunning = true;
+            dinoPlayer.style.bottom = '32px';
+            if (dinoRaf) cancelAnimationFrame(dinoRaf);
+            dinoRaf = requestAnimationFrame(updateDino);
+        }
+
+        function jumpDino() {
+            if (!dinoRunning) return;
+            if (dinoY === 0) {
+                dinoVy = JUMP_FORCE;
+            }
+        }
+
+        dinoArea.addEventListener('pointerdown', (e) => {
+            if (e.target === dinoRestartBtn) return;
+            e.preventDefault();
+            jumpDino();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (!stepDino.classList.contains('hidden') && (e.code === 'Space' || e.code === 'ArrowUp')) {
+                e.preventDefault();
+                jumpDino();
+            }
+        });
+
+        dinoRestartBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            startDinoGame();
+        });
+
+        function spawnCakeObstacle() {
+            const el = document.createElement('div');
+            el.className = 'absolute leading-none select-none';
+            el.style.bottom = '32px';
+            el.innerHTML = `
+                <svg width="36" height="38" viewBox="0 0 48 52" class="drop-shadow-sm">
+                    <!-- Đĩa bánh -->
+                    <ellipse cx="24" cy="48" rx="20" ry="3.5" fill="#e5c16c"/>
+                    <!-- Tầng dưới -->
+                    <rect x="7" y="28" width="34" height="19" rx="5" fill="#f5b7c7"/>
+                    <path d="M7 33 Q12 39 17 33 Q22 39 27 33 Q32 39 37 33 Q40 36 41 33 L41 29 Q41 26 37 26 L11 26 Q7 26 7 29 Z" fill="#fff"/>
+                    <!-- Tầng trên -->
+                    <rect x="13" y="16" width="22" height="12" rx="4" fill="#fde2e8"/>
+                    <!-- Dâu tây -->
+                    <circle cx="17" cy="15" r="2.8" fill="#e04362"/>
+                    <circle cx="31" cy="15" r="2.8" fill="#e04362"/>
+                    <!-- Nến & lửa -->
+                    <rect x="22" y="6" width="4" height="10" rx="1" fill="#ffe082"/>
+                    <path d="M24 0 C21 4, 21.5 6.5, 24 7 C26.5 6.5, 27 4, 24 0 Z" fill="#fb8500"/>
+                </svg>
+            `;
+            const startX = dinoArea.clientWidth + 20;
+            el.style.left = startX + 'px';
+            dinoObstaclesEl.appendChild(el);
+            dinoObstacles.push({ x: startX, el, scored: false });
+        }
+
+        function updateDino() {
+            if (!dinoRunning) return;
+
+            // Vật lý nhảy của khủng long
+            dinoY += dinoVy;
+            dinoVy -= GRAVITY;
+            if (dinoY <= 0) {
+                dinoY = 0;
+                dinoVy = 0;
+            }
+            dinoPlayer.style.bottom = (32 + dinoY) + 'px';
+
+            // Sinh bánh sinh nhật ngẫu nhiên
+            dinoSpawnTimer--;
+            if (dinoSpawnTimer <= 0) {
+                spawnCakeObstacle();
+                dinoSpawnTimer = Math.floor(Math.random() * 40) + 65;
+            }
+
+            const speed = 4.6;
+            const playerLeft = 32 + 6;
+            const playerRight = 32 + 32;
+            const playerBottom = 32 + dinoY;
+
+            for (let i = dinoObstacles.length - 1; i >= 0; i--) {
+                const ob = dinoObstacles[i];
+                ob.x -= speed;
+                ob.el.style.left = ob.x + 'px';
+
+                // Va chạm
+                const obLeft = ob.x + 4;
+                const obRight = ob.x + 28;
+                const obTop = 32 + 26;
+                if (playerRight > obLeft && playerLeft < obRight && playerBottom < obTop) {
+                    dinoRunning = false;
+                    dinoMsg.textContent = 'Ối, vấp bánh mất rồi! Thử lại nhé';
+                    dinoOverlay.classList.remove('hidden');
+                    return;
+                }
+
+                // Nhảy qua bánh -> +200 điểm
+                if (!ob.scored && ob.x + 28 < playerLeft) {
+                    ob.scored = true;
+                    dinoScore = Math.min(TARGET_SCORE, dinoScore + 200);
+                    dinoScoreEl.textContent = dinoScore;
+
+                    // Hiệu ứng cộng điểm
+                    const plus = document.createElement('div');
+                    plus.textContent = '+200';
+                    plus.className = 'absolute text-xs font-bold text-rose-500 pointer-events-none';
+                    plus.style.left = '48px';
+                    plus.style.bottom = (72 + dinoY) + 'px';
+                    plus.style.transition = 'all 0.5s ease';
+                    dinoArea.appendChild(plus);
+                    requestAnimationFrame(() => {
+                        plus.style.transform = 'translateY(-22px)';
+                        plus.style.opacity = '0';
+                    });
+                    setTimeout(() => plus.remove(), 500);
+
+                    if (dinoScore >= TARGET_SCORE) {
+                        dinoRunning = false;
+                        confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 }, colors: ['#f472b6', '#d4af37', '#fff'] });
+                        setTimeout(() => {
+                            stepDino.classList.add('hidden');
+                            enterDarkCandleScene();
+                        }, 600);
+                        return;
+                    }
+                }
+
+                if (ob.x < -50) {
+                    ob.el.remove();
+                    dinoObstacles.splice(i, 1);
+                }
+            }
+
+            dinoRaf = requestAnimationFrame(updateDino);
+        }
+
+        // ==================== BƯỚC 3: PHÒNG TỐI & KÉO NẾN SIÊU MƯỢT ====================
+        const darkOverlay = document.getElementById('dark-overlay');
+        const draggableCandle = document.getElementById('draggable-candle');
+        const wickTarget = document.getElementById('wick-target');
+        const cakeFlame = document.getElementById('cake-flame');
+        const candleHint = document.getElementById('candle-hint');
+        const step3Header = document.getElementById('step-3-header');
+        const envelopeSection = document.getElementById('envelope-section');
+        const envelope = document.getElementById('envelope');
+        const cakeContainer = document.getElementById('cake-container');
+
+        let isDragging = false;
+        let candleLit = false;
+        let candleX = 0, candleY = 0;
+
+        function setCandlePosition(x, y) {
+            candleX = x;
+            candleY = y;
+            draggableCandle.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+            // Cập nhật tâm ánh sáng của lớp phủ bóng tối theo ngọn lửa nến
+            darkOverlay.style.setProperty('--light-x', `${x + 13}px`);
+            darkOverlay.style.setProperty('--light-y', `${y + 15}px`);
+        }
+
+        function enterDarkCandleScene() {
+            step2.classList.add('hidden');
+            step3.classList.remove('hidden');
+            document.body.classList.add('room-dark');
+            darkOverlay.classList.remove('hidden');
+            draggableCandle.classList.remove('hidden');
+
+            // Đặt vị trí ban đầu của cây nến ở góc dưới màn hình
+            const startX = window.innerWidth * 0.18;
+            const startY = window.innerHeight * 0.72;
+            draggableCandle.style.left = '0px';
+            draggableCandle.style.top = '0px';
+            setCandlePosition(startX, startY);
+        }
+
+        draggableCandle.addEventListener('pointerdown', (e) => {
+            if (candleLit) return;
+            isDragging = true;
+            draggableCandle.setPointerCapture(e.pointerId);
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!isDragging || candleLit) return;
+            const x = e.clientX - 13;
+            const y = e.clientY - 25;
+            setCandlePosition(x, y);
+
+            // Kiểm tra va chạm với bấc nến trên bánh kem
+            const wickRect = wickTarget.getBoundingClientRect();
+            const wickCX = wickRect.left + wickRect.width / 2;
+            const wickCY = wickRect.top + wickRect.height / 2;
+
+            const dist = Math.hypot((x + 13) - wickCX, (y + 10) - wickCY);
+            if (dist < 42) {
+                lightUpEverything();
+            }
+        });
+
+        window.addEventListener('pointerup', () => {
+            isDragging = false;
+        });
+
+        function lightUpEverything() {
+            candleLit = true;
+            isDragging = false;
+
+            // Thắp sáng nến trên bánh & ẩn nến kéo
+            cakeFlame.classList.remove('hidden');
+            draggableCandle.classList.add('hidden');
+
+            // BẬT ĐÈN CĂN PHÒNG LÊN SÁNG RỰC RỠ!
+            darkOverlay.classList.add('lights-on');
+            document.body.classList.remove('room-dark');
+
+            // Đổi màu chữ sang tông vàng champagne & trắng kem nổi bật trên nền đỏ rượu vang
+            step3Header.querySelector('h2').classList.remove('text-white');
+            step3Header.querySelector('h2').classList.add('text-amber-100');
+            step3Header.querySelector('p').classList.remove('text-amber-300');
+            step3Header.querySelector('p').classList.add('text-amber-300');
+            candleHint.textContent = "Đã thắp sáng tuổi 16 thật rực rỡ! ✨";
+            candleHint.classList.remove('text-rose-200/90');
+            candleHint.classList.add('text-rose-100', 'font-medium');
+
+            // Thu nhỏ nhẹ bánh kem để nhường chỗ cho phong thư
+            cakeContainer.style.transform = 'scale(0.88)';
+
+            // Bắn pháo hoa vàng & hồng
+            confetti({
+                particleCount: 110,
+                spread: 80,
+                origin: { y: 0.5 },
+                colors: ['#d4af37', '#f7e7ce', '#e8b4b8', '#ff6b9d']
+            });
+
+            // Từ từ hiện lá thư bí mật ra
+            setTimeout(() => {
+                darkOverlay.classList.add('hidden');
+                envelopeSection.classList.remove('hidden');
+                requestAnimationFrame(() => {
+                    envelopeSection.classList.remove('opacity-0');
+                });
+            }, 900);
+        }
+
+        // Bấm vào bao thư để mở nắp & trượt lá thư lên
+        envelope.addEventListener('click', () => {
+            envelope.classList.toggle('open');
+            if (envelope.classList.contains('open')) {
+                confetti({
+                    particleCount: 45,
+                    spread: 55,
+                    origin: { y: 0.7 },
+                    colors: ['#ff8fab', '#d4af37', '#ffffff']
+                });
+            }
+        });
+    </script>
+</body>
+</html>
